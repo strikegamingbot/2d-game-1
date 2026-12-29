@@ -47,6 +47,7 @@
   const sound = new SoundEngine();
   const mysteryEvents = new MysteryEvents(GAME_CONFIG.CANVAS.WIDTH, GAME_CONFIG.CANVAS.HEIGHT);
   const hud = new GameHUD(GAME_CONFIG.CANVAS.WIDTH, GAME_CONFIG.CANVAS.HEIGHT);
+  const progress = new ProgressTracker();
 
   const gameState = {
     lastTimestamp: 0,
@@ -138,6 +139,8 @@
       ];
     }
     player.reset();
+    progress.resetCheckpoints();
+    progress.triggerTransition();
     camera.snapTo(player);
   }
 
@@ -197,6 +200,7 @@
     const prevFoundHeat = environment.getHeatSources().filter((h) => h.discovered).length;
 
     player.update(dt, input, environment.getColliders());
+    progress.update(dt, player, hud, sound);
     sound.updateFootsteps(dt, player);
     wind.update(dt, player);
 
@@ -244,6 +248,7 @@
 
     camera.apply(ctx);
     environment.renderWorld(ctx);
+    progress.renderWorld(ctx);
     wind.render(ctx);
     level.renderWorldHints(ctx);
     harpoon.render(ctx, player);
@@ -286,6 +291,9 @@
         fxEnabled: atmosphere.enabled,
       });
     }
+
+    // Smooth fade transition when switching levels
+    progress.renderTransition(ctx, GAME_CONFIG.CANVAS.WIDTH, GAME_CONFIG.CANVAS.HEIGHT);
   }
 
   function gameLoop(timestamp) {
