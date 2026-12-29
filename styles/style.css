@@ -33,7 +33,6 @@ body {
   border: 2px solid #2f364a;
   border-radius: 6px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  image-rendering: pixelated;
 }
 
 .game-wrapper {

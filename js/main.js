@@ -188,7 +188,8 @@
   function update(dt) {
     gameState.elapsedTime += dt;
     if (dt > 0) {
-      gameState.fps = Math.round(1 / dt);
+      const instantFps = 1 / dt;
+      gameState.fps = Math.round(gameState.fps * 0.9 + instantFps * 0.1);
     }
 
     // Pause / Resume with Escape or P
