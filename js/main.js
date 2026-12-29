@@ -43,6 +43,7 @@
   const harpoon = new WinchHarpoon(GAME_CONFIG.HARPOON);
   const level = new GuidedLevel();
   const wind = new WindSystem(GAME_CONFIG.WORLD.WIDTH, GAME_CONFIG.WORLD.HEIGHT);
+  const atmosphere = new AtmosphereFX(GAME_CONFIG.CANVAS.WIDTH, GAME_CONFIG.CANVAS.HEIGHT);
 
   const gameState = {
     lastTimestamp: 0,
@@ -91,9 +92,15 @@
       configureLevel(currentLevelIndex === 1 ? 2 : 1);
     }
 
+    // Toggle atmosphere overlay with F
+    if (input.wasPressed(['KeyF'])) {
+      atmosphere.toggle();
+    }
+
     environment.update(dt);
     player.update(dt, input, environment.getColliders());
     wind.update(dt, player);
+    atmosphere.update(dt, wind.getVelocity());
 
     // Toggle nearby winch assembly with E key
     if (input.wasPressed(['KeyE'])) {
@@ -142,6 +149,9 @@
       ctx.strokeRect(player.x, player.y, player.w, player.h);
     }
     camera.reset(ctx);
+
+    // Atmospheric fog, mysterious light shafts & darkness vignette (screen space)
+    atmosphere.render(ctx, camera, player);
 
     // Guided objective HUD (screen space)
     level.renderHUD(ctx, GAME_CONFIG.CANVAS.WIDTH);
