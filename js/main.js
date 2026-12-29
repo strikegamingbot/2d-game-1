@@ -153,7 +153,32 @@
         new WinchAssembly('winch-west', 460, deckY - 21, 580, deckY - 110, 'WINCH-W1'),
         new WinchAssembly('winch-east', 1280, deckY - 21, 1470, deckY - 118, 'WINCH-E2'),
       ];
+      for (const s of environment.getSensors()) {
+        s.active = false;
+        s.pulse = 0;
+        s.scanRadius = 0;
+        s.scanTimer = 0;
+      }
+      for (const h of environment.getHeatSources()) {
+        h.discovered = false;
+        h.revealAlpha = 0;
+      }
     }
+
+    // Reset tokens, harpoon, and level objectives cleanly on restart/replay
+    for (const t of wind.tokens) {
+      t.collected = false;
+      t.x = t.homeX;
+      t.vx = 0;
+    }
+    harpoon.state = 'idle';
+    harpoon.latchedSensor = null;
+    level.reachedDockMid = false;
+    level.complete = false;
+    for (const step of level.steps) {
+      step.done = false;
+    }
+
     player.reset();
     progress.resetCheckpoints();
     progress.triggerTransition();

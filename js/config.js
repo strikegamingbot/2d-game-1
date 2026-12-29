@@ -51,5 +51,5 @@ const GAME_CONFIG = Object.freeze({
     WINCH_PULL_SPEED: 440,
     SENSOR_HIT_RADIUS: 22,
   },
-  DEBUG: true,
+  DEBUG: false,
 });
