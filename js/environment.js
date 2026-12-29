@@ -49,6 +49,12 @@ class SkyWhaleDockEnvironment {
       { id: 'heat-barnacle', x: 1125, y: deckY + 26, discovered: false, revealAlpha: 0, temp: '326K', label: 'SKY BARNACLE' },
       { id: 'heat-core', x: 1545, y: deckY - 22, discovered: false, revealAlpha: 0, temp: '389K', label: 'DRIFT CORE' },
     ];
+
+    // Interactive winch assemblies connected to dock anchors/sensors
+    this.winches = [
+      new WinchAssembly('winch-west', 460, deckY - 21, 580, deckY - 110, 'WINCH-W1'),
+      new WinchAssembly('winch-east', 1280, deckY - 21, 1470, deckY - 118, 'WINCH-E2'),
+    ];
   }
 
   getColliders() {
@@ -61,6 +67,10 @@ class SkyWhaleDockEnvironment {
 
   getHeatSources() {
     return this.heatSources;
+  }
+
+  getWinches() {
+    return this.winches;
   }
 
   _createStars(count) {
@@ -190,6 +200,11 @@ class SkyWhaleDockEnvironment {
         h.revealAlpha = Math.min(1, h.revealAlpha + dt * 1.4);
       }
     }
+
+    // Update interactive winch assemblies & cables
+    for (const w of this.winches) {
+      w.update(dt);
+    }
   }
 
   renderBackground(ctx, camera) {
@@ -219,6 +234,9 @@ class SkyWhaleDockEnvironment {
     this._drawMooringTower(ctx);
     this._drawLanternPosts(ctx);
     this._drawDockProps(ctx);
+    for (const w of this.winches) {
+      w.render(ctx);
+    }
     this._drawHeatSources(ctx);
     this._drawSensors(ctx);
     this._drawMotes(ctx);

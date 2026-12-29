@@ -25,7 +25,7 @@ class WinchHarpoon {
     };
   }
 
-  update(dt, input, player, camera, colliders, sensors) {
+  update(dt, input, player, camera, colliders, sensors, winches = []) {
     const origin = this._getOrigin(player);
 
     // Convert mouse coordinates to world space
@@ -69,6 +69,18 @@ class WinchHarpoon {
           this.latchedSensor = s;
           s.active = true;
           s.pulse = 1;
+          return;
+        }
+      }
+
+      // Check interactive winch assembly toggle
+      for (const w of winches) {
+        const dist = Math.hypot(this.tipX - w.x, this.tipY - w.y);
+        if (dist <= w.hitRadius) {
+          this.tipX = w.x;
+          this.tipY = w.y;
+          this.state = 'latched';
+          w.toggle();
           return;
         }
       }

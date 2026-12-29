@@ -55,13 +55,27 @@
     }
     environment.update(dt);
     player.update(dt, input, environment.getColliders());
+
+    // Toggle nearby winch assembly with E key
+    if (input.wasPressed(['KeyE'])) {
+      const px = player.x + player.w / 2;
+      const py = player.y + player.h / 2;
+      for (const w of environment.getWinches()) {
+        if (Math.hypot(px - w.x, py - w.y) <= 68) {
+          w.toggle();
+          break;
+        }
+      }
+    }
+
     harpoon.update(
       dt,
       input,
       player,
       camera,
       environment.getColliders(),
-      environment.getSensors()
+      environment.getSensors(),
+      environment.getWinches()
     );
     camera.update(dt, player);
     input.endFrame();
@@ -93,17 +107,19 @@
       const activeCount = sensors.filter((s) => s.active).length;
       const heatSources = environment.getHeatSources();
       const foundCount = heatSources.filter((h) => h.discovered).length;
+      const winches = environment.getWinches();
+      const lockedWinches = winches.filter((w) => w.connected).length;
 
       ctx.fillStyle = 'rgba(255, 244, 224, 0.85)';
       ctx.font = '12px monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillText(
-        `FPS: ${gameState.fps} | Sensors: ${activeCount}/${sensors.length} | Heat Sources: ${foundCount}/${heatSources.length}`,
+        `FPS: ${gameState.fps} | Sensors: ${activeCount}/${sensors.length} | Heat: ${foundCount}/${heatSources.length} | Winches: ${lockedWinches}/${winches.length}`,
         12,
         12
       );
-      ctx.fillText('Move: A/D or ←/→ | Jump: W/↑/Space | Harpoon/Winch: Left-Click (Hold)', 12, 28);
+      ctx.fillText('Move: A/D | Jump: Space | Harpoon: Left-Click | Toggle Winch: E or Harpoon', 12, 28);
 
       if (foundCount === heatSources.length) {
         ctx.fillStyle = 'rgba(138, 247, 234, 0.95)';
