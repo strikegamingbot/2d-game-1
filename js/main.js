@@ -19,16 +19,25 @@
   document.title = GAME_CONFIG.TITLE;
 
   const environment = new SkyWhaleDockEnvironment(
-    GAME_CONFIG.CANVAS.WIDTH,
-    GAME_CONFIG.CANVAS.HEIGHT,
+    GAME_CONFIG.WORLD.WIDTH,
+    GAME_CONFIG.WORLD.HEIGHT,
     GAME_CONFIG.ENVIRONMENT
   );
 
   const player = new Player(
     GAME_CONFIG.PLAYER,
-    GAME_CONFIG.CANVAS.WIDTH,
-    GAME_CONFIG.CANVAS.HEIGHT
+    GAME_CONFIG.WORLD.WIDTH,
+    GAME_CONFIG.WORLD.HEIGHT
   );
+
+  const camera = new Camera(
+    GAME_CONFIG.CANVAS.WIDTH,
+    GAME_CONFIG.CANVAS.HEIGHT,
+    GAME_CONFIG.WORLD.WIDTH,
+    GAME_CONFIG.WORLD.HEIGHT,
+    GAME_CONFIG.CAMERA
+  );
+  camera.snapTo(player);
 
   const gameState = {
     lastTimestamp: 0,
@@ -62,15 +71,18 @@
     }
     environment.update(dt);
     player.update(dt, gameState.keys, environment.getColliders());
+    camera.update(dt, player);
   }
 
   function render() {
-    environment.render(ctx);
+    environment.renderBackground(ctx, camera);
+
+    camera.apply(ctx);
+    environment.renderWorld(ctx);
     player.render(ctx);
 
-    // Optional debug overlay
+    // Optional debug collider outlines (world space)
     if (GAME_CONFIG.DEBUG) {
-      // Draw collider outlines
       ctx.strokeStyle = 'rgba(120, 255, 190, 0.35)';
       ctx.lineWidth = 1;
       for (const box of environment.getColliders()) {
@@ -78,13 +90,17 @@
       }
       ctx.strokeStyle = 'rgba(255, 220, 120, 0.55)';
       ctx.strokeRect(player.x, player.y, player.w, player.h);
+    }
+    camera.reset(ctx);
 
+    // Optional debug HUD (screen space)
+    if (GAME_CONFIG.DEBUG) {
       ctx.fillStyle = 'rgba(255, 244, 224, 0.85)';
       ctx.font = '12px monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillText(
-        `FPS: ${gameState.fps} | State: ${player.state} | Grounded: ${player.isGrounded}`,
+        `FPS: ${gameState.fps} | State: ${player.state} | Grounded: ${player.isGrounded} | Cam: (${Math.round(camera.x)}, ${Math.round(camera.y)})`,
         12,
         12
       );

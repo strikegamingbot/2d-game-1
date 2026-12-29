@@ -26,10 +26,12 @@ class SkyWhaleDockEnvironment {
     // Single source of truth for solid dock colliders
     const deckY = this.height - 102;
     this.colliders = [
-      { id: 'dock', x: 0, y: deckY, w: this.width * 0.78, h: 20 },
+      { id: 'dock', x: 0, y: deckY, w: this.width * 0.86, h: 20 },
       { id: 'crate-left', x: 186, y: deckY - 28, w: 28, h: 28 },
       { id: 'crate-right', x: 216, y: deckY - 24, w: 24, h: 24 },
       { id: 'crate-top', x: 196, y: deckY - 50, w: 22, h: 22 },
+      { id: 'crate-far-1', x: 1020, y: deckY - 26, w: 26, h: 26 },
+      { id: 'crate-far-2', x: 1048, y: deckY - 22, w: 22, h: 22 },
     ];
   }
 
@@ -135,6 +137,36 @@ class SkyWhaleDockEnvironment {
     }
   }
 
+  renderBackground(ctx, camera) {
+    this._drawSky(ctx);
+    this._drawStars(ctx);
+    this._drawSunMoon(ctx);
+
+    ctx.save();
+    ctx.translate(-Math.round(camera.x * 0.15), 0);
+    this._drawCloudLayer(ctx, this.farClouds, 'rgba(218, 200, 232, 0.22)', 'rgba(130, 118, 168, 0.16)');
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(-Math.round(camera.x * 0.28), 0);
+    this._drawSkyWhale(ctx);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(-Math.round(camera.x * 0.42), 0);
+    this._drawCloudLayer(ctx, this.midClouds, 'rgba(245, 224, 212, 0.36)', 'rgba(165, 134, 158, 0.24)');
+    ctx.restore();
+  }
+
+  renderWorld(ctx) {
+    this._drawDockCloudBase(ctx);
+    this._drawWoodenDock(ctx);
+    this._drawMooringTower(ctx);
+    this._drawLanternPosts(ctx);
+    this._drawDockProps(ctx);
+    this._drawMotes(ctx);
+  }
+
   render(ctx) {
     this._drawSky(ctx);
     this._drawStars(ctx);
@@ -142,12 +174,7 @@ class SkyWhaleDockEnvironment {
     this._drawCloudLayer(ctx, this.farClouds, 'rgba(218, 200, 232, 0.22)', 'rgba(130, 118, 168, 0.16)');
     this._drawSkyWhale(ctx);
     this._drawCloudLayer(ctx, this.midClouds, 'rgba(245, 224, 212, 0.36)', 'rgba(165, 134, 158, 0.24)');
-    this._drawDockCloudBase(ctx);
-    this._drawWoodenDock(ctx);
-    this._drawMooringTower(ctx);
-    this._drawLanternPosts(ctx);
-    this._drawDockProps(ctx);
-    this._drawMotes(ctx);
+    this.renderWorld(ctx);
   }
 
   _drawSky(ctx) {
@@ -308,6 +335,11 @@ class SkyWhaleDockEnvironment {
       { x: 510, y: baseY + 30, rx: 140, ry: 54 },
       { x: 680, y: baseY + 24, rx: 135, ry: 52 },
       { x: 860, y: baseY + 16, rx: 150, ry: 58 },
+      { x: 1050, y: baseY + 24, rx: 155, ry: 56 },
+      { x: 1240, y: baseY + 20, rx: 145, ry: 52 },
+      { x: 1430, y: baseY + 28, rx: 150, ry: 56 },
+      { x: 1620, y: baseY + 22, rx: 145, ry: 54 },
+      { x: 1810, y: baseY + 18, rx: 160, ry: 58 },
     ];
 
     // Underside shadow bank
@@ -334,12 +366,12 @@ class SkyWhaleDockEnvironment {
   _drawWoodenDock(ctx) {
     const deckY = this.height - 102;
     const deckStartX = 0;
-    const deckEndX = this.width * 0.78;
+    const deckEndX = this.width * 0.86;
     const deckHeight = 20;
 
     // Support pilings going into the cloud cushion
     ctx.fillStyle = '#3b2824';
-    const pilingPositions = [90, 230, 380, 530, 680];
+    const pilingPositions = [90, 230, 380, 530, 680, 860, 1040, 1220, 1400, 1560];
     for (const px of pilingPositions) {
       ctx.fillRect(px - 8, deckY + deckHeight - 2, 16, 66);
       // Rope wrap
@@ -457,7 +489,7 @@ class SkyWhaleDockEnvironment {
 
   _drawLanternPosts(ctx) {
     const deckY = this.height - 102;
-    const posts = [310, 510, 700];
+    const posts = [310, 510, 700, 920, 1140, 1360, 1560];
 
     for (let i = 0; i < posts.length; i++) {
       const px = posts[i];
@@ -524,9 +556,11 @@ class SkyWhaleDockEnvironment {
     drawCrate(186, deckY, 28);
     drawCrate(216, deckY, 24);
     drawCrate(196, deckY - 28, 22);
+    drawCrate(1020, deckY, 26);
+    drawCrate(1048, deckY, 22);
 
     // Mooring bollards
-    const bollards = [430, 640];
+    const bollards = [430, 640, 880, 1220, 1490];
     for (const bx of bollards) {
       ctx.fillStyle = '#34313d';
       ctx.fillRect(bx - 6, deckY - 16, 12, 16);

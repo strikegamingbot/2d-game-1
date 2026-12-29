@@ -8,6 +8,15 @@ const GAME_CONFIG = Object.freeze({
     HEIGHT: 540,
     BACKGROUND_COLOR: '#1b1f2b',
   },
+  WORLD: {
+    WIDTH: 1920,
+    HEIGHT: 540,
+  },
+  CAMERA: {
+    SMOOTHING: 6.5, // Higher = snappier follow
+    LOOK_AHEAD_X: 90,
+    VERTICAL_OFFSET: -40,
+  },
   LOOP: {
     MAX_DELTA_TIME: 0.05, // Clamp delta time (seconds) to avoid big jumps on tab switch
   },
