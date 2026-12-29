@@ -44,6 +44,7 @@
   const level = new GuidedLevel();
   const wind = new WindSystem(GAME_CONFIG.WORLD.WIDTH, GAME_CONFIG.WORLD.HEIGHT);
   const atmosphere = new AtmosphereFX(GAME_CONFIG.CANVAS.WIDTH, GAME_CONFIG.CANVAS.HEIGHT);
+  const sound = new SoundEngine();
 
   const gameState = {
     lastTimestamp: 0,
@@ -92,13 +93,21 @@
       configureLevel(currentLevelIndex === 1 ? 2 : 1);
     }
 
-    // Toggle atmosphere overlay with F
+    // Toggle atmosphere overlay with F, mute audio with M
     if (input.wasPressed(['KeyF'])) {
       atmosphere.toggle();
     }
+    if (input.wasPressed(['KeyM'])) {
+      sound.toggleMute();
+    }
+
+    const prevHarpoonState = harpoon.state;
+    const prevActiveSensors = environment.getSensors().filter((s) => s.active).length;
+    const prevFoundHeat = environment.getHeatSources().filter((h) => h.discovered).length;
 
     environment.update(dt);
     player.update(dt, input, environment.getColliders());
+    sound.updateFootsteps(dt, player);
     wind.update(dt, player);
     atmosphere.update(dt, wind.getVelocity());
 
@@ -109,6 +118,7 @@
       for (const w of environment.getWinches()) {
         if (Math.hypot(px - w.x, py - w.y) <= 68) {
           w.toggle();
+          sound.playWinchToggle();
           break;
         }
       }
@@ -123,6 +133,16 @@
       environment.getSensors(),
       environment.getWinches()
     );
+
+    if (prevHarpoonState === 'idle' && harpoon.state === 'firing') {
+      sound.playHarpoonFire();
+    }
+    if (environment.getSensors().filter((s) => s.active).length > prevActiveSensors) {
+      sound.playSensorActivate();
+    }
+    if (environment.getHeatSources().filter((h) => h.discovered).length > prevFoundHeat) {
+      sound.playHorrorStinger();
+    }
     camera.update(dt, player);
     level.update(dt, player, environment);
     input.endFrame();
