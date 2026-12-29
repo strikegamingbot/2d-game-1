@@ -91,17 +91,25 @@
     if (GAME_CONFIG.DEBUG) {
       const sensors = environment.getSensors();
       const activeCount = sensors.filter((s) => s.active).length;
+      const heatSources = environment.getHeatSources();
+      const foundCount = heatSources.filter((h) => h.discovered).length;
 
       ctx.fillStyle = 'rgba(255, 244, 224, 0.85)';
       ctx.font = '12px monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillText(
-        `FPS: ${gameState.fps} | State: ${player.state} | Harpoon: ${harpoon.state} | Sensors: ${activeCount}/${sensors.length}`,
+        `FPS: ${gameState.fps} | Sensors: ${activeCount}/${sensors.length} | Heat Sources: ${foundCount}/${heatSources.length}`,
         12,
         12
       );
       ctx.fillText('Move: A/D or ←/→ | Jump: W/↑/Space | Harpoon/Winch: Left-Click (Hold)', 12, 28);
+
+      if (foundCount === heatSources.length) {
+        ctx.fillStyle = 'rgba(138, 247, 234, 0.95)';
+        ctx.font = '600 13px monospace';
+        ctx.fillText('ALL HIDDEN HEAT SOURCES DETECTED!', 12, 46);
+      }
     }
   }
 

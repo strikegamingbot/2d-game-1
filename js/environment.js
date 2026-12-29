@@ -36,10 +36,18 @@ class SkyWhaleDockEnvironment {
 
     // Interactive bolometer sensor nodes placed around the cloud dock
     this.sensors = [
-      { id: 'tower-beacon', x: 112, y: deckY - 140, active: false, pulse: 0, label: 'THERM-A1' },
-      { id: 'dock-mid', x: 580, y: deckY - 110, active: false, pulse: 0, label: 'BARO-B2' },
-      { id: 'dock-east', x: 1060, y: deckY - 132, active: false, pulse: 0, label: 'BOLT-C3' },
-      { id: 'dock-far', x: 1470, y: deckY - 118, active: false, pulse: 0, label: 'FLUX-D4' },
+      { id: 'tower-beacon', x: 112, y: deckY - 140, active: false, pulse: 0, scanTimer: 0, scanRadius: 0, scanRange: 210, label: 'THERM-A1' },
+      { id: 'dock-mid', x: 580, y: deckY - 110, active: false, pulse: 0, scanTimer: 0, scanRadius: 0, scanRange: 220, label: 'BARO-B2' },
+      { id: 'dock-east', x: 1060, y: deckY - 132, active: false, pulse: 0, scanTimer: 0, scanRadius: 0, scanRange: 220, label: 'BOLT-C3' },
+      { id: 'dock-far', x: 1470, y: deckY - 118, active: false, pulse: 0, scanTimer: 0, scanRadius: 0, scanRange: 230, label: 'FLUX-D4' },
+    ];
+
+    // Hidden heat sources revealed by radiant bolometer sensor waves
+    this.heatSources = [
+      { id: 'heat-vent', x: 175, y: deckY - 10, discovered: false, revealAlpha: 0, temp: '312K', label: 'THERMAL VENT' },
+      { id: 'heat-hearth', x: 650, y: deckY - 16, discovered: false, revealAlpha: 0, temp: '348K', label: 'EMBER CRATE' },
+      { id: 'heat-barnacle', x: 1125, y: deckY + 26, discovered: false, revealAlpha: 0, temp: '326K', label: 'SKY BARNACLE' },
+      { id: 'heat-core', x: 1545, y: deckY - 22, discovered: false, revealAlpha: 0, temp: '389K', label: 'DRIFT CORE' },
     ];
   }
 
@@ -49,6 +57,10 @@ class SkyWhaleDockEnvironment {
 
   getSensors() {
     return this.sensors;
+  }
+
+  getHeatSources() {
+    return this.heatSources;
   }
 
   _createStars(count) {
@@ -147,6 +159,37 @@ class SkyWhaleDockEnvironment {
       if (m.x > this.width + 10) m.x = -10;
       if (m.y < -10) m.y = this.height + 10;
     }
+
+    // Update radiant sensor scan waves & detect hidden heat sources
+    for (const s of this.sensors) {
+      if (!s.active) continue;
+      s.scanTimer += dt;
+      if (s.scanTimer >= 2.2) {
+        s.scanTimer = 0;
+        s.scanRadius = 10;
+      }
+      if (s.scanRadius > 0) {
+        s.scanRadius += 155 * dt;
+        // Check if wave reaches any hidden heat source
+        for (const h of this.heatSources) {
+          if (h.discovered) continue;
+          const dist = Math.hypot(h.x - s.x, h.y - s.y);
+          if (dist <= s.scanRadius && dist <= s.scanRange) {
+            h.discovered = true;
+          }
+        }
+        if (s.scanRadius >= s.scanRange) {
+          s.scanRadius = 0;
+        }
+      }
+    }
+
+    // Smoothly fade in discovered heat sources
+    for (const h of this.heatSources) {
+      if (h.discovered && h.revealAlpha < 1) {
+        h.revealAlpha = Math.min(1, h.revealAlpha + dt * 1.4);
+      }
+    }
   }
 
   renderBackground(ctx, camera) {
@@ -176,8 +219,47 @@ class SkyWhaleDockEnvironment {
     this._drawMooringTower(ctx);
     this._drawLanternPosts(ctx);
     this._drawDockProps(ctx);
+    this._drawHeatSources(ctx);
     this._drawSensors(ctx);
     this._drawMotes(ctx);
+  }
+
+  _drawHeatSources(ctx) {
+    for (const h of this.heatSources) {
+      if (h.revealAlpha <= 0) continue;
+
+      const shimmer = 0.78 + 0.22 * Math.sin(this.time * 4.5 + h.x * 0.05);
+      const alpha = h.revealAlpha * shimmer;
+
+      ctx.save();
+      // Infrared thermal glow halo
+      const grad = ctx.createRadialGradient(h.x, h.y, 2, h.x, h.y, 34);
+      grad.addColorStop(0, `rgba(255, 118, 64, ${0.85 * alpha})`);
+      grad.addColorStop(0.45, `rgba(255, 68, 92, ${0.38 * alpha})`);
+      grad.addColorStop(1, 'rgba(255, 48, 80, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Core diamond marker
+      ctx.fillStyle = `rgba(255, 224, 150, ${h.revealAlpha})`;
+      ctx.beginPath();
+      ctx.moveTo(h.x, h.y - 7);
+      ctx.lineTo(h.x + 7, h.y);
+      ctx.lineTo(h.x, h.y + 7);
+      ctx.lineTo(h.x - 7, h.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle thermal readout label
+      ctx.fillStyle = `rgba(255, 200, 150, ${0.95 * h.revealAlpha})`;
+      ctx.font = '10px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`${h.label} (${h.temp})`, h.x, h.y - 12);
+      ctx.restore();
+    }
   }
 
   _drawSensors(ctx) {
@@ -203,6 +285,16 @@ class SkyWhaleDockEnvironment {
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(s.x, s.y, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Radiant thermal scan wave when active
+      if (s.active && s.scanRadius > 0) {
+        const waveAlpha = Math.max(0, 1 - s.scanRadius / s.scanRange) * 0.45;
+        ctx.strokeStyle = `rgba(110, 245, 225, ${waveAlpha})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.scanRadius, 0, Math.PI * 2);
         ctx.stroke();
       }
 
