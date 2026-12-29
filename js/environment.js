@@ -1,0 +1,532 @@
+/**
+ * Sky Whale Cloud Dock Environment
+ * Layered 2D atmospheric backdrop: twilight sky, parallax clouds,
+ * drifting sky-whale with cloud plume, and a wooden cloud dock with lanterns.
+ */
+class SkyWhaleDockEnvironment {
+  constructor(width, height, config) {
+    this.width = width;
+    this.height = height;
+    this.config = config;
+    this.time = 0;
+
+    this.stars = this._createStars(config.STAR_COUNT);
+    this.farClouds = this._createCloudLayer(7, 0.22, 0.34, 90, 170, 0.32);
+    this.midClouds = this._createCloudLayer(6, 0.46, 0.62, 110, 210, 0.55);
+    this.motes = this._createMotes(config.MOTE_COUNT);
+
+    this.whale = {
+      x: width * 0.62,
+      y: height * 0.36,
+      scale: 1.0,
+      plume: [],
+      plumeTimer: 0,
+    };
+  }
+
+  _createStars(count) {
+    const stars = [];
+    for (let i = 0; i < count; i++) {
+      stars.push({
+        x: Math.random() * this.width,
+        y: Math.random() * (this.height * 0.45),
+        radius: 0.6 + Math.random() * 1.4,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.8 + Math.random() * 1.6,
+      });
+    }
+    return stars;
+  }
+
+  _createCloudLayer(count, minYRatio, maxYRatio, minW, maxW, speedFactor) {
+    const clouds = [];
+    for (let i = 0; i < count; i++) {
+      const w = minW + Math.random() * (maxW - minW);
+      clouds.push({
+        x: Math.random() * (this.width + 240) - 120,
+        y: this.height * (minYRatio + Math.random() * (maxYRatio - minYRatio)),
+        w,
+        h: w * (0.28 + Math.random() * 0.14),
+        speed: this.config.WIND_SPEED * speedFactor * (0.7 + Math.random() * 0.6),
+        puffs: 3 + Math.floor(Math.random() * 3),
+      });
+    }
+    return clouds;
+  }
+
+  _createMotes(count) {
+    const motes = [];
+    for (let i = 0; i < count; i++) {
+      motes.push({
+        x: Math.random() * this.width,
+        y: Math.random() * this.height,
+        r: 1 + Math.random() * 2.2,
+        speedX: 8 + Math.random() * 18,
+        speedY: -4 - Math.random() * 8,
+        alpha: 0.18 + Math.random() * 0.45,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    return motes;
+  }
+
+  update(dt) {
+    this.time += dt;
+
+    // Drift parallax clouds
+    for (const cloud of this.farClouds) {
+      cloud.x += cloud.speed * dt;
+      if (cloud.x - cloud.w > this.width) cloud.x = -cloud.w;
+    }
+    for (const cloud of this.midClouds) {
+      cloud.x += cloud.speed * dt;
+      if (cloud.x - cloud.w > this.width) cloud.x = -cloud.w;
+    }
+
+    // Drift sky whale slowly across the horizon
+    this.whale.x -= this.config.WHALE_SPEED * dt;
+    if (this.whale.x < -260) {
+      this.whale.x = this.width + 220;
+    }
+    const whaleBob = Math.sin(this.time * 0.65) * 14;
+    const currentWhaleY = this.whale.y + whaleBob;
+
+    // Spawn soft blowhole mist plume
+    this.whale.plumeTimer += dt;
+    if (this.whale.plumeTimer > 0.28) {
+      this.whale.plumeTimer = 0;
+      this.whale.plume.push({
+        x: this.whale.x - 42,
+        y: currentWhaleY - 24,
+        r: 6 + Math.random() * 5,
+        alpha: 0.55,
+        vx: -12 - Math.random() * 8,
+        vy: -16 - Math.random() * 10,
+      });
+    }
+    for (let i = this.whale.plume.length - 1; i >= 0; i--) {
+      const p = this.whale.plume[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.r += 9 * dt;
+      p.alpha -= 0.24 * dt;
+      if (p.alpha <= 0) this.whale.plume.splice(i, 1);
+    }
+
+    // Drift floating atmospheric motes
+    for (const m of this.motes) {
+      m.x += m.speedX * dt;
+      m.y += (m.speedY + Math.sin(this.time + m.phase) * 4) * dt;
+      if (m.x > this.width + 10) m.x = -10;
+      if (m.y < -10) m.y = this.height + 10;
+    }
+  }
+
+  render(ctx) {
+    this._drawSky(ctx);
+    this._drawStars(ctx);
+    this._drawSunMoon(ctx);
+    this._drawCloudLayer(ctx, this.farClouds, 'rgba(218, 200, 232, 0.22)', 'rgba(130, 118, 168, 0.16)');
+    this._drawSkyWhale(ctx);
+    this._drawCloudLayer(ctx, this.midClouds, 'rgba(245, 224, 212, 0.36)', 'rgba(165, 134, 158, 0.24)');
+    this._drawDockCloudBase(ctx);
+    this._drawWoodenDock(ctx);
+    this._drawMooringTower(ctx);
+    this._drawLanternPosts(ctx);
+    this._drawDockProps(ctx);
+    this._drawMotes(ctx);
+  }
+
+  _drawSky(ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, this.height);
+    grad.addColorStop(0.0, '#131b3a');
+    grad.addColorStop(0.38, '#2b3a67');
+    grad.addColorStop(0.68, '#7b5b7a');
+    grad.addColorStop(0.88, '#d98c7a');
+    grad.addColorStop(1.0, '#f4c29f');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, this.width, this.height);
+  }
+
+  _drawStars(ctx) {
+    for (const s of this.stars) {
+      const twinkle = 0.45 + 0.55 * Math.sin(this.time * s.speed + s.phase);
+      ctx.fillStyle = `rgba(255, 248, 232, ${twinkle * 0.8})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  _drawSunMoon(ctx) {
+    const cx = this.width * 0.78;
+    const cy = this.height * 0.24;
+
+    // Outer atmospheric halo
+    const halo = ctx.createRadialGradient(cx, cy, 18, cx, cy, 140);
+    halo.addColorStop(0, 'rgba(255, 236, 198, 0.45)');
+    halo.addColorStop(0.45, 'rgba(255, 200, 155, 0.16)');
+    halo.addColorStop(1, 'rgba(255, 190, 150, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 140, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Disc
+    ctx.fillStyle = '#fff2d6';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  _drawCloudLayer(ctx, clouds, topColor, bottomColor) {
+    for (const c of clouds) {
+      // Soft underside
+      ctx.fillStyle = bottomColor;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y + c.h * 0.22, c.w * 0.52, c.h * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Puffs
+      ctx.fillStyle = topColor;
+      for (let i = 0; i < c.puffs; i++) {
+        const t = c.puffs === 1 ? 0 : i / (c.puffs - 1) - 0.5;
+        const px = c.x + t * c.w * 0.65;
+        const py = c.y - Math.abs(t) * -c.h * 0.15 - (1 - Math.abs(t)) * c.h * 0.22;
+        const rx = c.w * (0.24 + (1 - Math.abs(t)) * 0.12);
+        const ry = c.h * (0.36 + (1 - Math.abs(t)) * 0.18);
+        ctx.beginPath();
+        ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  _drawSkyWhale(ctx) {
+    const x = this.whale.x;
+    const y = this.whale.y + Math.sin(this.time * 0.65) * 14;
+    const tailWag = Math.sin(this.time * 1.4) * 12;
+
+    // Draw blowhole mist plume behind head
+    for (const p of this.whale.plume) {
+      ctx.fillStyle = `rgba(255, 240, 230, ${p.alpha})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Body silhouette (sky whale)
+    const bodyGrad = ctx.createLinearGradient(0, -34, 0, 38);
+    bodyGrad.addColorStop(0, '#3a4a78');
+    bodyGrad.addColorStop(0.55, '#596a94');
+    bodyGrad.addColorStop(1, '#c8b2c4');
+    ctx.fillStyle = bodyGrad;
+
+    ctx.beginPath();
+    ctx.moveTo(-108, 6);
+    ctx.bezierCurveTo(-92, -32, -20, -44, 52, -16);
+    ctx.bezierCurveTo(88, -2, 118, 8, 138, -2 + tailWag * 0.4);
+    ctx.bezierCurveTo(118, 16, 86, 20, 48, 22);
+    ctx.bezierCurveTo(-16, 36, -82, 34, -108, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Tail fluke
+    ctx.beginPath();
+    ctx.moveTo(132, -2 + tailWag * 0.4);
+    ctx.quadraticCurveTo(162, -24 + tailWag, 174, -14 + tailWag);
+    ctx.quadraticCurveTo(154, 4 + tailWag * 0.7, 170, 20 + tailWag);
+    ctx.quadraticCurveTo(150, 20 + tailWag * 0.5, 132, 8 + tailWag * 0.4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Belly ridges
+    ctx.strokeStyle = 'rgba(255, 236, 220, 0.25)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-78 + i * 8, 18 + i * 3);
+      ctx.quadraticCurveTo(-20, 28 + i * 3, 30 - i * 8, 18 + i * 2);
+      ctx.stroke();
+    }
+
+    // Soft pectoral fin
+    ctx.fillStyle = '#475782';
+    ctx.beginPath();
+    ctx.moveTo(-18, 16);
+    ctx.quadraticCurveTo(-6, 52, 26, 46);
+    ctx.quadraticCurveTo(16, 24, 6, 16);
+    ctx.closePath();
+    ctx.fill();
+
+    // Bioluminescent sky markings
+    ctx.fillStyle = 'rgba(180, 240, 255, 0.55)';
+    const spots = [
+      [-64, -4, 2.5],
+      [-40, -10, 2.2],
+      [-12, -12, 2.0],
+      [16, -6, 1.8],
+      [42, 0, 1.6],
+    ];
+    for (const [sx, sy, sr] of spots) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Gentle eye
+    ctx.fillStyle = '#fff5e6';
+    ctx.beginPath();
+    ctx.arc(-74, 4, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  _drawDockCloudBase(ctx) {
+    const baseY = this.height - 62;
+    const puffs = [
+      { x: 60, y: baseY + 18, rx: 120, ry: 52 },
+      { x: 200, y: baseY + 26, rx: 130, ry: 56 },
+      { x: 350, y: baseY + 22, rx: 125, ry: 50 },
+      { x: 510, y: baseY + 30, rx: 140, ry: 54 },
+      { x: 680, y: baseY + 24, rx: 135, ry: 52 },
+      { x: 860, y: baseY + 16, rx: 150, ry: 58 },
+    ];
+
+    // Underside shadow bank
+    ctx.fillStyle = 'rgba(72, 54, 88, 0.72)';
+    for (const p of puffs) {
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 18, p.rx * 1.04, p.ry * 0.96, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sunlit cloud cushion
+    const cloudGrad = ctx.createLinearGradient(0, baseY - 30, 0, this.height);
+    cloudGrad.addColorStop(0, '#f6e1d3');
+    cloudGrad.addColorStop(0.55, '#c9a6b5');
+    cloudGrad.addColorStop(1, '#755c7e');
+    ctx.fillStyle = cloudGrad;
+    for (const p of puffs) {
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  _drawWoodenDock(ctx) {
+    const deckY = this.height - 102;
+    const deckStartX = 0;
+    const deckEndX = this.width * 0.78;
+    const deckHeight = 20;
+
+    // Support pilings going into the cloud cushion
+    ctx.fillStyle = '#3b2824';
+    const pilingPositions = [90, 230, 380, 530, 680];
+    for (const px of pilingPositions) {
+      ctx.fillRect(px - 8, deckY + deckHeight - 2, 16, 66);
+      // Rope wrap
+      ctx.fillStyle = '#a8845d';
+      ctx.fillRect(px - 9, deckY + 24, 18, 5);
+      ctx.fillRect(px - 9, deckY + 32, 18, 4);
+      ctx.fillStyle = '#3b2824';
+    }
+
+    // Hanging mooring chain at dock edge
+    const edgeX = deckEndX - 18;
+    ctx.strokeStyle = '#3e3942';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    const sway = Math.sin(this.time * 1.1) * 5;
+    ctx.moveTo(edgeX, deckY + deckHeight);
+    ctx.quadraticCurveTo(edgeX + sway, deckY + 58, edgeX + sway * 1.4, deckY + 92);
+    ctx.stroke();
+
+    // Crossbeam shadow
+    ctx.fillStyle = '#2d1e1b';
+    ctx.fillRect(deckStartX, deckY + 12, deckEndX, 12);
+
+    // Main wooden planks
+    const plankGrad = ctx.createLinearGradient(0, deckY, 0, deckY + deckHeight);
+    plankGrad.addColorStop(0, '#8f6246');
+    plankGrad.addColorStop(0.5, '#6d4834');
+    plankGrad.addColorStop(1, '#4a3023');
+    ctx.fillStyle = plankGrad;
+    ctx.fillRect(deckStartX, deckY, deckEndX, deckHeight);
+
+    // Individual plank grooves
+    ctx.strokeStyle = 'rgba(32, 18, 14, 0.55)';
+    ctx.lineWidth = 1.5;
+    for (let x = 24; x < deckEndX; x += 28) {
+      ctx.beginPath();
+      ctx.moveTo(x, deckY);
+      ctx.lineTo(x, deckY + deckHeight);
+      ctx.stroke();
+    }
+
+    // Top warm rim highlight from twilight sky
+    ctx.fillStyle = 'rgba(255, 214, 170, 0.35)';
+    ctx.fillRect(deckStartX, deckY, deckEndX, 2);
+  }
+
+  _drawMooringTower(ctx) {
+    const deckY = this.height - 102;
+    const baseX = 112;
+
+    // Tower body
+    ctx.fillStyle = '#4e352b';
+    ctx.beginPath();
+    ctx.moveTo(baseX - 36, deckY);
+    ctx.lineTo(baseX - 24, deckY - 128);
+    ctx.lineTo(baseX + 24, deckY - 128);
+    ctx.lineTo(baseX + 36, deckY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Horizontal timber bands
+    ctx.fillStyle = '#36231d';
+    ctx.fillRect(baseX - 31, deckY - 46, 62, 7);
+    ctx.fillRect(baseX - 27, deckY - 92, 54, 7);
+
+    // Lantern housing roof
+    ctx.fillStyle = '#2c222a';
+    ctx.beginPath();
+    ctx.moveTo(baseX - 34, deckY - 152);
+    ctx.lineTo(baseX, deckY - 180);
+    ctx.lineTo(baseX + 34, deckY - 152);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing beacon chamber
+    const pulse = 0.85 + 0.15 * Math.sin(this.time * 2.2);
+    const beaconX = baseX;
+    const beaconY = deckY - 140;
+
+    // Rotating light beam
+    const beamAngle = Math.sin(this.time * 0.55) * 0.18;
+    ctx.save();
+    ctx.translate(beaconX, beaconY);
+    ctx.rotate(beamAngle);
+    const beamGrad = ctx.createLinearGradient(0, 0, 260, 0);
+    beamGrad.addColorStop(0, `rgba(255, 224, 150, ${0.26 * pulse})`);
+    beamGrad.addColorStop(1, 'rgba(255, 224, 150, 0)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    ctx.lineTo(280, -68);
+    ctx.lineTo(280, 68);
+    ctx.lineTo(0, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Beacon glow
+    const glow = ctx.createRadialGradient(beaconX, beaconY, 4, beaconX, beaconY, 54);
+    glow.addColorStop(0, `rgba(255, 238, 178, ${0.95 * pulse})`);
+    glow.addColorStop(0.4, `rgba(255, 188, 102, ${0.35 * pulse})`);
+    glow.addColorStop(1, 'rgba(255, 170, 90, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(beaconX, beaconY, 54, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Window frame
+    ctx.fillStyle = '#fff0c4';
+    ctx.fillRect(beaconX - 14, beaconY - 12, 28, 24);
+    ctx.strokeStyle = '#30201c';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(beaconX - 14, beaconY - 12, 28, 24);
+  }
+
+  _drawLanternPosts(ctx) {
+    const deckY = this.height - 102;
+    const posts = [310, 510, 700];
+
+    for (let i = 0; i < posts.length; i++) {
+      const px = posts[i];
+      const topY = deckY - 76;
+
+      // Wooden post & arm
+      ctx.strokeStyle = '#3e2922';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(px, deckY);
+      ctx.lineTo(px, topY);
+      ctx.lineTo(px + 20, topY);
+      ctx.stroke();
+
+      // Swaying lantern
+      const sway = Math.sin(this.time * 1.6 + i * 1.4) * 3.5;
+      const lx = px + 20 + sway;
+      const ly = topY + 18;
+
+      ctx.strokeStyle = '#2b1f1c';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(px + 20, topY);
+      ctx.lineTo(lx, ly - 6);
+      ctx.stroke();
+
+      // Warm halo
+      const halo = ctx.createRadialGradient(lx, ly, 2, lx, ly, 30);
+      halo.addColorStop(0, 'rgba(255, 224, 148, 0.72)');
+      halo.addColorStop(0.5, 'rgba(255, 168, 92, 0.22)');
+      halo.addColorStop(1, 'rgba(255, 160, 80, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 30, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lantern body
+      ctx.fillStyle = '#ffe5a3';
+      ctx.fillRect(lx - 4, ly - 6, 8, 11);
+      ctx.fillStyle = '#2c201d';
+      ctx.fillRect(lx - 6, ly - 8, 12, 3);
+      ctx.fillRect(lx - 5, ly + 5, 10, 2);
+    }
+  }
+
+  _drawDockProps(ctx) {
+    const deckY = this.height - 102;
+
+    // Stacked cargo crates near the tower
+    const drawCrate = (x, y, size) => {
+      ctx.fillStyle = '#7c5338';
+      ctx.fillRect(x, y - size, size, size);
+      ctx.strokeStyle = '#3f281c';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y - size, size, size);
+      ctx.beginPath();
+      ctx.moveTo(x, y - size);
+      ctx.lineTo(x + size, y);
+      ctx.moveTo(x + size, y - size);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    };
+
+    drawCrate(186, deckY, 28);
+    drawCrate(216, deckY, 24);
+    drawCrate(196, deckY - 28, 22);
+
+    // Mooring bollards
+    const bollards = [430, 640];
+    for (const bx of bollards) {
+      ctx.fillStyle = '#34313d';
+      ctx.fillRect(bx - 6, deckY - 16, 12, 16);
+      ctx.fillRect(bx - 10, deckY - 18, 20, 5);
+    }
+  }
+
+  _drawMotes(ctx) {
+    for (const m of this.motes) {
+      ctx.fillStyle = `rgba(255, 240, 210, ${m.alpha})`;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}

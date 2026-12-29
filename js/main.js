@@ -18,6 +18,12 @@
   // Set page title from configuration
   document.title = GAME_CONFIG.TITLE;
 
+  const environment = new SkyWhaleDockEnvironment(
+    GAME_CONFIG.CANVAS.WIDTH,
+    GAME_CONFIG.CANVAS.HEIGHT,
+    GAME_CONFIG.ENVIRONMENT
+  );
+
   const gameState = {
     lastTimestamp: 0,
     elapsedTime: 0,
@@ -39,49 +45,15 @@
     if (dt > 0) {
       gameState.fps = Math.round(1 / dt);
     }
+    environment.update(dt);
   }
 
   function render() {
-    const { WIDTH, HEIGHT, BACKGROUND_COLOR } = GAME_CONFIG.CANVAS;
-
-    // Clear canvas
-    ctx.fillStyle = BACKGROUND_COLOR;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-    // Subtle background grid
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
-    ctx.lineWidth = 1;
-    const gridSize = 40;
-
-    ctx.beginPath();
-    for (let x = gridSize; x < WIDTH; x += gridSize) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, HEIGHT);
-    }
-    for (let y = gridSize; y < HEIGHT; y += gridSize) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(WIDTH, y);
-    }
-    ctx.stroke();
-
-    // Placeholder text
-    ctx.fillStyle = '#e6e9f2';
-    ctx.font = '600 28px system-ui, -apple-system, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(GAME_CONFIG.TITLE, WIDTH / 2, HEIGHT / 2 - 14);
-
-    ctx.fillStyle = '#8b95b0';
-    ctx.font = '14px system-ui, -apple-system, sans-serif';
-    ctx.fillText(
-      `Canvas Ready (${WIDTH} × ${HEIGHT})`,
-      WIDTH / 2,
-      HEIGHT / 2 + 18
-    );
+    environment.render(ctx);
 
     // Optional debug overlay
     if (GAME_CONFIG.DEBUG) {
-      ctx.fillStyle = 'rgba(139, 149, 176, 0.85)';
+      ctx.fillStyle = 'rgba(255, 244, 224, 0.8)';
       ctx.font = '12px monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
