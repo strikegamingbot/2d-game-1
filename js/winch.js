@@ -4,7 +4,7 @@
  * cables to paired anchor pylons / bolometer sensors.
  */
 class WinchAssembly {
-  constructor(id, x, y, anchorX, anchorY, label) {
+  constructor(id, x, y, anchorX, anchorY, label, options = {}) {
     this.id = id;
     this.x = x;
     this.y = y;
@@ -18,11 +18,37 @@ class WinchAssembly {
     this.pulse = 0;
     this.hitRadius = 22;
     this.time = 0;
+
+    // Advanced snapping cable options
+    this.breakable = Boolean(options.breakable);
+    this.overloadTime = options.overloadTime || 6.5; // seconds before snap when locked
+    this.overload = 0; // 0..1
+    this.snapped = false;
+    this.sparks = [];
   }
 
   toggle() {
     this.connected = !this.connected;
+    this.snapped = false;
+    this.overload = 0;
     this.pulse = 1;
+  }
+
+  _spawnSnapSparks() {
+    const midX = (this.x + this.anchorX) / 2;
+    const midY = (this.y + this.anchorY) / 2;
+    for (let i = 0; i < 14; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 70 + Math.random() * 140;
+      this.sparks.push({
+        x: midX,
+        y: midY,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 40,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8,
+      });
+    }
   }
 
   update(dt) {
@@ -32,13 +58,33 @@ class WinchAssembly {
     this.tension += (targetTension - this.tension) * Math.min(1, 5 * dt);
 
     if (this.connected) {
-      this.gearAngle += 2.4 * dt;
+      this.gearAngle += (2.4 + this.overload * 5) * dt;
+      if (this.breakable) {
+        this.overload += dt / this.overloadTime;
+        if (this.overload >= 1) {
+          this.connected = false;
+          this.overload = 0;
+          this.snapped = true;
+          this.pulse = 1;
+          this._spawnSnapSparks();
+        }
+      }
     } else {
+      this.overload = Math.max(0, this.overload - dt * 0.8);
       this.gearAngle += 0.25 * Math.sin(this.time * 1.2) * dt;
     }
 
     if (this.pulse > 0) {
       this.pulse = Math.max(0, this.pulse - dt * 1.8);
+    }
+
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const sp = this.sparks[i];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vy += 320 * dt;
+      sp.life -= dt;
+      if (sp.life <= 0) this.sparks.splice(i, 1);
     }
   }
 
@@ -57,12 +103,20 @@ class WinchAssembly {
     ctx.quadraticCurveTo(midX + windSway, midY + sag + 3, this.anchorX, this.anchorY + 3);
     ctx.stroke();
 
-    // Main brass/energy cable
-    ctx.strokeStyle = this.connected ? '#7ef7e8' : '#8c6d53';
+    // Main brass/energy cable (turns amber/red when overloading)
+    const isWarning = this.connected && this.breakable && this.overload > 0.5;
+    ctx.strokeStyle = isWarning
+      ? '#ff6b57'
+      : this.connected
+        ? '#7ef7e8'
+        : this.snapped
+          ? '#d94c4c'
+          : '#8c6d53';
     ctx.lineWidth = this.connected ? 3 : 2.5;
+    const jitter = isWarning ? (Math.random() - 0.5) * 4 : 0;
     ctx.beginPath();
     ctx.moveTo(this.x, this.y);
-    ctx.quadraticCurveTo(midX + windSway, midY + sag, this.anchorX, this.anchorY);
+    ctx.quadraticCurveTo(midX + windSway + jitter, midY + sag + jitter, this.anchorX, this.anchorY);
     ctx.stroke();
 
     // Animated signal pulse traveling along taut cable
@@ -123,10 +177,33 @@ class WinchAssembly {
     ctx.fill();
 
     // Status label
-    ctx.fillStyle = this.connected ? 'rgba(138, 247, 234, 0.92)' : 'rgba(255, 224, 170, 0.72)';
+    ctx.fillStyle = this.snapped
+      ? 'rgba(255, 110, 96, 0.95)'
+      : this.connected
+        ? 'rgba(138, 247, 234, 0.92)'
+        : 'rgba(255, 224, 170, 0.72)';
     ctx.font = '9px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(`${this.label} [${this.connected ? 'LOCKED' : 'SLACK'}]`, this.x, this.y - 16);
+    const stateText = this.snapped ? 'SNAPPED' : this.connected ? 'LOCKED' : 'SLACK';
+    ctx.fillText(`${this.label} [${stateText}]`, this.x, this.y - 16);
+
+    // Tension overload bar for breakable cables
+    if (this.breakable && this.connected) {
+      const barW = 42;
+      const bx = this.x - barW / 2;
+      const by = this.y - 31;
+      ctx.fillStyle = 'rgba(20, 14, 24, 0.7)';
+      ctx.fillRect(bx, by, barW, 4);
+      ctx.fillStyle = this.overload > 0.6 ? '#ff5f56' : '#f2c46d';
+      ctx.fillRect(bx, by, barW * this.overload, 4);
+    }
+
+    // Snap spark particles
+    for (const sp of this.sparks) {
+      const a = Math.max(0, sp.life / sp.maxLife);
+      ctx.fillStyle = `rgba(255, 210, 120, ${a})`;
+      ctx.fillRect(sp.x - 1.5, sp.y - 1.5, 3, 3);
+    }
   }
 }

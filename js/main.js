@@ -49,11 +49,47 @@
     fps: 0,
   };
 
+  let currentLevelIndex = 1; // 1 = Calm Guided Dock, 2 = Advanced Multi-Node Relay
+
+  function configureLevel(levelNum) {
+    currentLevelIndex = levelNum;
+    const deckY = GAME_CONFIG.WORLD.HEIGHT - 102;
+    if (levelNum === 2) {
+      environment.winches = [
+        new WinchAssembly('adv-w1', 420, deckY - 21, 580, deckY - 110, 'NODE-A', { breakable: true, overloadTime: 7.0 }),
+        new WinchAssembly('adv-w2', 820, deckY - 21, 1060, deckY - 132, 'NODE-B', { breakable: true, overloadTime: 6.0 }),
+        new WinchAssembly('adv-w3', 1280, deckY - 21, 1470, deckY - 118, 'NODE-C', { breakable: true, overloadTime: 7.5 }),
+      ];
+      for (const s of environment.getSensors()) {
+        s.active = false;
+        s.pulse = 0;
+        s.scanRadius = 0;
+      }
+      for (const h of environment.getHeatSources()) {
+        h.discovered = false;
+        h.revealAlpha = 0;
+      }
+    } else {
+      environment.winches = [
+        new WinchAssembly('winch-west', 460, deckY - 21, 580, deckY - 110, 'WINCH-W1'),
+        new WinchAssembly('winch-east', 1280, deckY - 21, 1470, deckY - 118, 'WINCH-E2'),
+      ];
+    }
+    player.reset();
+    camera.snapTo(player);
+  }
+
   function update(dt) {
     gameState.elapsedTime += dt;
     if (dt > 0) {
       gameState.fps = Math.round(1 / dt);
     }
+
+    // Switch between Level 1 (Guided) and Level 2 (Advanced Multi-Node) with L
+    if (input.wasPressed(['KeyL'])) {
+      configureLevel(currentLevelIndex === 1 ? 2 : 1);
+    }
+
     environment.update(dt);
     player.update(dt, input, environment.getColliders());
 
@@ -121,11 +157,11 @@
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillText(
-        `FPS: ${gameState.fps} | Sensors: ${activeCount}/${sensors.length} | Heat: ${foundCount}/${heatSources.length} | Winches: ${lockedWinches}/${winches.length}`,
+        `LVL ${currentLevelIndex} | FPS: ${gameState.fps} | Sensors: ${activeCount}/${sensors.length} | Heat: ${foundCount}/${heatSources.length} | Winches: ${lockedWinches}/${winches.length}`,
         12,
         12
       );
-      ctx.fillText('Move: A/D | Jump: Space | Harpoon: Left-Click | Toggle Winch: E or Harpoon', 12, 28);
+      ctx.fillText('Move: A/D | Jump: Space | Harpoon: Click | Winch: E | Switch Level: L', 12, 28);
 
       if (foundCount === heatSources.length) {
         ctx.fillStyle = 'rgba(138, 247, 234, 0.95)';
