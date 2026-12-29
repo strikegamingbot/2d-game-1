@@ -42,6 +42,7 @@
   const input = new InputHandler(canvas);
   const harpoon = new WinchHarpoon(GAME_CONFIG.HARPOON);
   const level = new GuidedLevel();
+  const wind = new WindSystem(GAME_CONFIG.WORLD.WIDTH, GAME_CONFIG.WORLD.HEIGHT);
 
   const gameState = {
     lastTimestamp: 0,
@@ -92,6 +93,7 @@
 
     environment.update(dt);
     player.update(dt, input, environment.getColliders());
+    wind.update(dt, player);
 
     // Toggle nearby winch assembly with E key
     if (input.wasPressed(['KeyE'])) {
@@ -124,6 +126,7 @@
 
     camera.apply(ctx);
     environment.renderWorld(ctx);
+    wind.render(ctx);
     level.renderWorldHints(ctx);
     harpoon.render(ctx, player);
     player.render(ctx);
@@ -157,7 +160,7 @@
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillText(
-        `LVL ${currentLevelIndex} | FPS: ${gameState.fps} | Sensors: ${activeCount}/${sensors.length} | Heat: ${foundCount}/${heatSources.length} | Winches: ${lockedWinches}/${winches.length}`,
+        `LVL ${currentLevelIndex} | FPS: ${gameState.fps} | Sensors: ${activeCount}/${sensors.length} | Heat: ${foundCount}/${heatSources.length} | Winches: ${lockedWinches}/${winches.length} | Tokens: ${wind.getCollectedCount()}/${wind.tokens.length}`,
         12,
         12
       );
