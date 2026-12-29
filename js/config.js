@@ -17,5 +17,16 @@ const GAME_CONFIG = Object.freeze({
     MOTE_COUNT: 32,
     WHALE_SPEED: 14,
   },
+  PLAYER: {
+    WIDTH: 28,
+    HEIGHT: 46,
+    MOVE_SPEED: 250,
+    ACCELERATION: 1800,
+    FRICTION: 1600,
+    JUMP_FORCE: 480,
+    GRAVITY: 1250,
+    SPAWN_X: 360,
+    SPAWN_Y: 360,
+  },
   DEBUG: true,
 });

@@ -22,6 +22,19 @@ class SkyWhaleDockEnvironment {
       plume: [],
       plumeTimer: 0,
     };
+
+    // Single source of truth for solid dock colliders
+    const deckY = this.height - 102;
+    this.colliders = [
+      { id: 'dock', x: 0, y: deckY, w: this.width * 0.78, h: 20 },
+      { id: 'crate-left', x: 186, y: deckY - 28, w: 28, h: 28 },
+      { id: 'crate-right', x: 216, y: deckY - 24, w: 24, h: 24 },
+      { id: 'crate-top', x: 196, y: deckY - 50, w: 22, h: 22 },
+    ];
+  }
+
+  getColliders() {
+    return this.colliders;
   }
 
   _createStars(count) {
