@@ -11,6 +11,78 @@
     <canvas id="gameCanvas" aria-label="2D Game Canvas">
       Your browser does not support the HTML5 canvas element.
     </canvas>
+
+    <!-- Main Menu -->
+    <div id="mainMenu" class="ui-overlay">
+      <div class="ui-card">
+        <div class="ui-eyebrow">TWILIGHT EXPEDITION</div>
+        <h1 class="ui-title">Sky Whale<br />Cloud Dock</h1>
+        <p class="ui-subtitle">Restore the bolometer relays above the endless clouds.</p>
+        <div class="ui-actions">
+          <button id="btnPlay" class="ui-btn ui-btn-primary">Play</button>
+          <button id="btnLevels" class="ui-btn">Level Select</button>
+          <button id="btnSettings" class="ui-btn">Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="pauseMenu" class="ui-overlay hidden">
+      <div class="ui-card">
+        <div class="ui-eyebrow">PAUSED</div>
+        <h2 class="ui-heading">Expedition Paused</h2>
+        <div class="ui-actions">
+          <button id="btnResume" class="ui-btn ui-btn-primary">Resume</button>
+          <button id="btnPauseLevels" class="ui-btn">Level Select</button>
+          <button id="btnPauseSettings" class="ui-btn">Settings</button>
+          <button id="btnMainMenu" class="ui-btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Select Menu -->
+    <div id="levelSelectMenu" class="ui-overlay hidden">
+      <div class="ui-card ui-card-wide">
+        <div class="ui-eyebrow">SELECT SECTOR</div>
+        <h2 class="ui-heading">Cloud Dock Relays</h2>
+        <div class="level-grid">
+          <button id="btnSelectLvl1" class="level-card">
+            <span class="level-tag">LEVEL 1</span>
+            <strong>Calm Cloud Dock</strong>
+            <small>Guided beginner objectives &amp; gentle breeze</small>
+          </button>
+          <button id="btnSelectLvl2" class="level-card">
+            <span class="level-tag level-tag-hard">LEVEL 2</span>
+            <strong>Multi-Node Relay</strong>
+            <small>High-gale winds &amp; snapping cables</small>
+          </button>
+        </div>
+        <button id="btnLevelsBack" class="ui-btn ui-btn-back">Back</button>
+      </div>
+    </div>
+
+    <!-- Settings Menu -->
+    <div id="settingsMenu" class="ui-overlay hidden">
+      <div class="ui-card">
+        <div class="ui-eyebrow">SETTINGS</div>
+        <h2 class="ui-heading">Preferences</h2>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Audio &amp; Ambience</span>
+            <input type="checkbox" id="chkAudio" checked />
+          </label>
+          <label class="setting-row">
+            <span>Atmospheric Fog &amp; Light</span>
+            <input type="checkbox" id="chkAtmosphere" checked />
+          </label>
+          <label class="setting-row">
+            <span>Debug Collider Outlines</span>
+            <input type="checkbox" id="chkDebug" checked />
+          </label>
+        </div>
+        <button id="btnSettingsBack" class="ui-btn ui-btn-back">Back</button>
+      </div>
+    </div>
   </main>
 
   <script src="js/config.js"></script>

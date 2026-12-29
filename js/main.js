@@ -52,7 +52,64 @@
     lastTimestamp: 0,
     elapsedTime: 0,
     fps: 0,
+    mode: 'menu', // 'menu' | 'playing' | 'paused'
   };
+
+  // UI overlay elements
+  const mainMenu = document.getElementById('mainMenu');
+  const pauseMenu = document.getElementById('pauseMenu');
+  const levelSelectMenu = document.getElementById('levelSelectMenu');
+  const settingsMenu = document.getElementById('settingsMenu');
+  let previousOverlay = mainMenu;
+
+  function showOnly(el) {
+    [mainMenu, pauseMenu, levelSelectMenu, settingsMenu].forEach((panel) => {
+      if (panel) panel.classList.toggle('hidden', panel !== el);
+    });
+  }
+
+  function startGame(levelNum = null) {
+    if (levelNum !== null) configureLevel(levelNum);
+    gameState.mode = 'playing';
+    showOnly(null);
+  }
+
+  document.getElementById('btnPlay')?.addEventListener('click', () => startGame());
+  document.getElementById('btnResume')?.addEventListener('click', () => startGame());
+  document.getElementById('btnMainMenu')?.addEventListener('click', () => {
+    gameState.mode = 'menu';
+    showOnly(mainMenu);
+  });
+
+  const openLevels = (from) => {
+    previousOverlay = from;
+    showOnly(levelSelectMenu);
+  };
+  document.getElementById('btnLevels')?.addEventListener('click', () => openLevels(mainMenu));
+  document.getElementById('btnPauseLevels')?.addEventListener('click', () => openLevels(pauseMenu));
+  document.getElementById('btnLevelsBack')?.addEventListener('click', () => showOnly(previousOverlay));
+
+  const openSettings = (from) => {
+    previousOverlay = from;
+    showOnly(settingsMenu);
+  };
+  document.getElementById('btnSettings')?.addEventListener('click', () => openSettings(mainMenu));
+  document.getElementById('btnPauseSettings')?.addEventListener('click', () => openSettings(pauseMenu));
+  document.getElementById('btnSettingsBack')?.addEventListener('click', () => showOnly(previousOverlay));
+
+  document.getElementById('btnSelectLvl1')?.addEventListener('click', () => startGame(1));
+  document.getElementById('btnSelectLvl2')?.addEventListener('click', () => startGame(2));
+
+  let showDebugOutlines = GAME_CONFIG.DEBUG;
+  document.getElementById('chkAudio')?.addEventListener('change', (e) => {
+    if (e.target.checked === sound.muted) sound.toggleMute();
+  });
+  document.getElementById('chkAtmosphere')?.addEventListener('change', (e) => {
+    atmosphere.enabled = e.target.checked;
+  });
+  document.getElementById('chkDebug')?.addEventListener('change', (e) => {
+    showDebugOutlines = e.target.checked;
+  });
 
   let currentLevelIndex = 1; // 1 = Calm Guided Dock, 2 = Advanced Multi-Node Relay
 
@@ -90,6 +147,26 @@
       gameState.fps = Math.round(1 / dt);
     }
 
+    // Pause / Resume with Escape or P
+    if (input.wasPressed(['Escape', 'KeyP']) && gameState.mode !== 'menu') {
+      if (gameState.mode === 'playing') {
+        gameState.mode = 'paused';
+        showOnly(pauseMenu);
+      } else {
+        startGame();
+      }
+      input.endFrame();
+      return;
+    }
+
+    // Keep background sky-whale cloud dock animated while in menus
+    environment.update(dt);
+    atmosphere.update(dt, wind.getVelocity());
+    if (gameState.mode !== 'playing') {
+      input.endFrame();
+      return;
+    }
+
     // Switch between Level 1 (Guided) and Level 2 (Advanced Multi-Node) with L
     if (input.wasPressed(['KeyL'])) {
       configureLevel(currentLevelIndex === 1 ? 2 : 1);
@@ -119,11 +196,9 @@
     const prevActiveSensors = environment.getSensors().filter((s) => s.active).length;
     const prevFoundHeat = environment.getHeatSources().filter((h) => h.discovered).length;
 
-    environment.update(dt);
     player.update(dt, input, environment.getColliders());
     sound.updateFootsteps(dt, player);
     wind.update(dt, player);
-    atmosphere.update(dt, wind.getVelocity());
 
     // Toggle nearby winch assembly with E key
     if (input.wasPressed(['KeyE'])) {
@@ -175,7 +250,7 @@
     player.render(ctx);
 
     // Optional debug collider outlines (world space)
-    if (GAME_CONFIG.DEBUG) {
+    if (showDebugOutlines) {
       ctx.strokeStyle = 'rgba(120, 255, 190, 0.35)';
       ctx.lineWidth = 1;
       for (const box of environment.getColliders()) {
@@ -190,26 +265,27 @@
     atmosphere.render(ctx, camera, player);
     mysteryEvents.render(ctx);
 
-    // Guided objective HUD (screen space)
-    level.renderHUD(ctx, GAME_CONFIG.CANVAS.WIDTH);
+    // Only show gameplay HUD while playing
+    if (gameState.mode === 'playing') {
+      level.renderHUD(ctx, GAME_CONFIG.CANVAS.WIDTH);
 
-    // Polished glassmorphic telemetry HUD & toast feedback
-    const sensors = environment.getSensors();
-    const heatSources = environment.getHeatSources();
-    const winches = environment.getWinches();
-    hud.render(ctx, {
-      levelIndex: currentLevelIndex,
-      activeSensors: sensors.filter((s) => s.active).length,
-      totalSensors: sensors.length,
-      foundHeat: heatSources.filter((h) => h.discovered).length,
-      totalHeat: heatSources.length,
-      lockedWinches: winches.filter((w) => w.connected).length,
-      totalWinches: winches.length,
-      collectedTokens: wind.getCollectedCount(),
-      totalTokens: wind.tokens.length,
-      muted: sound.muted,
-      fxEnabled: atmosphere.enabled,
-    });
+      const sensors = environment.getSensors();
+      const heatSources = environment.getHeatSources();
+      const winches = environment.getWinches();
+      hud.render(ctx, {
+        levelIndex: currentLevelIndex,
+        activeSensors: sensors.filter((s) => s.active).length,
+        totalSensors: sensors.length,
+        foundHeat: heatSources.filter((h) => h.discovered).length,
+        totalHeat: heatSources.length,
+        lockedWinches: winches.filter((w) => w.connected).length,
+        totalWinches: winches.length,
+        collectedTokens: wind.getCollectedCount(),
+        totalTokens: wind.tokens.length,
+        muted: sound.muted,
+        fxEnabled: atmosphere.enabled,
+      });
+    }
   }
 
   function gameLoop(timestamp) {
