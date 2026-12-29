@@ -61,10 +61,12 @@
   const pauseMenu = document.getElementById('pauseMenu');
   const levelSelectMenu = document.getElementById('levelSelectMenu');
   const settingsMenu = document.getElementById('settingsMenu');
+  const victoryMenu = document.getElementById('victoryMenu');
+  const failureMenu = document.getElementById('failureMenu');
   let previousOverlay = mainMenu;
 
   function showOnly(el) {
-    [mainMenu, pauseMenu, levelSelectMenu, settingsMenu].forEach((panel) => {
+    [mainMenu, pauseMenu, levelSelectMenu, settingsMenu, victoryMenu, failureMenu].forEach((panel) => {
       if (panel) panel.classList.toggle('hidden', panel !== el);
     });
   }
@@ -100,6 +102,20 @@
 
   document.getElementById('btnSelectLvl1')?.addEventListener('click', () => startGame(1));
   document.getElementById('btnSelectLvl2')?.addEventListener('click', () => startGame(2));
+
+  document.getElementById('btnNextLevel')?.addEventListener('click', () => {
+    startGame(currentLevelIndex === 1 ? 2 : 1);
+  });
+  document.getElementById('btnReplay')?.addEventListener('click', () => startGame(currentLevelIndex));
+  document.getElementById('btnRestart')?.addEventListener('click', () => startGame(currentLevelIndex));
+  document.getElementById('btnVictoryMenu')?.addEventListener('click', () => {
+    gameState.mode = 'menu';
+    showOnly(mainMenu);
+  });
+  document.getElementById('btnFailureMenu')?.addEventListener('click', () => {
+    gameState.mode = 'menu';
+    showOnly(mainMenu);
+  });
 
   let showDebugOutlines = GAME_CONFIG.DEBUG;
   document.getElementById('chkAudio')?.addEventListener('change', (e) => {
@@ -158,6 +174,13 @@
       } else {
         startGame();
       }
+      input.endFrame();
+      return;
+    }
+
+    // Instant restart with R
+    if (input.wasPressed(['KeyR']) && gameState.mode !== 'menu') {
+      startGame(currentLevelIndex);
       input.endFrame();
       return;
     }
@@ -240,6 +263,25 @@
     }
     camera.update(dt, player);
     level.update(dt, player, environment);
+
+    // Clear victory state when all objectives are complete
+    if (level.complete && gameState.mode === 'playing') {
+      progress.recordCompletion(currentLevelIndex, wind.getCollectedCount());
+      const summary = document.getElementById('victorySummary');
+      if (summary) {
+        summary.textContent = `Tokens collected: ${wind.getCollectedCount()}/${wind.tokens.length} · Level ${currentLevelIndex} cleared!`;
+      }
+      gameState.mode = 'victory';
+      showOnly(victoryMenu);
+    }
+
+    // Clear failure state when falling off the cloud dock
+    if (player.y > GAME_CONFIG.WORLD.HEIGHT + 50 && gameState.mode === 'playing') {
+      sound.playHorrorStinger();
+      gameState.mode = 'failure';
+      showOnly(failureMenu);
+    }
+
     input.endFrame();
   }
 

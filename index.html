@@ -83,6 +83,33 @@
         <button id="btnSettingsBack" class="ui-btn ui-btn-back">Back</button>
       </div>
     </div>
+
+    <!-- Victory Menu -->
+    <div id="victoryMenu" class="ui-overlay hidden">
+      <div class="ui-card">
+        <div class="ui-eyebrow">SECTOR RESTORED</div>
+        <h2 class="ui-heading">Victory!</h2>
+        <p id="victorySummary" class="ui-subtitle">All cloud-dock relays are online.</p>
+        <div class="ui-actions">
+          <button id="btnNextLevel" class="ui-btn ui-btn-primary">Next Level</button>
+          <button id="btnReplay" class="ui-btn">Replay Level</button>
+          <button id="btnVictoryMenu" class="ui-btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Failure Menu -->
+    <div id="failureMenu" class="ui-overlay hidden">
+      <div class="ui-card">
+        <div class="ui-eyebrow" style="color: #ff8e66;">LOST TO THE CLOUDS</div>
+        <h2 class="ui-heading">Fell Off the Dock</h2>
+        <p class="ui-subtitle">The endless twilight clouds claimed your footing.</p>
+        <div class="ui-actions">
+          <button id="btnRestart" class="ui-btn ui-btn-primary">Instant Restart (R)</button>
+          <button id="btnFailureMenu" class="ui-btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <script src="js/config.js"></script>
