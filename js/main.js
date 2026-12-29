@@ -46,6 +46,7 @@
   const atmosphere = new AtmosphereFX(GAME_CONFIG.CANVAS.WIDTH, GAME_CONFIG.CANVAS.HEIGHT);
   const sound = new SoundEngine();
   const mysteryEvents = new MysteryEvents(GAME_CONFIG.CANVAS.WIDTH, GAME_CONFIG.CANVAS.HEIGHT);
+  const hud = new GameHUD(GAME_CONFIG.CANVAS.WIDTH, GAME_CONFIG.CANVAS.HEIGHT);
 
   const gameState = {
     lastTimestamp: 0,
@@ -92,20 +93,27 @@
     // Switch between Level 1 (Guided) and Level 2 (Advanced Multi-Node) with L
     if (input.wasPressed(['KeyL'])) {
       configureLevel(currentLevelIndex === 1 ? 2 : 1);
+      hud.notify(
+        currentLevelIndex === 1 ? 'Level 1: Calm Cloud Dock' : 'Level 2: High-Gale Multi-Node Relay',
+        '#ffe5a3'
+      );
     }
 
     // Toggle atmosphere overlay with F, mute audio with M
     if (input.wasPressed(['KeyF'])) {
       atmosphere.toggle();
+      hud.notify(atmosphere.enabled ? 'Atmosphere FX: ON' : 'Atmosphere FX: OFF', '#c8d6f5', 1.6);
     }
     if (input.wasPressed(['KeyM'])) {
       sound.toggleMute();
+      hud.notify(sound.muted ? 'Audio Muted' : 'Audio Enabled', '#c8d6f5', 1.6);
     }
     if (input.wasPressed(['KeyG'])) {
       mysteryEvents.triggerRandom(sound);
     }
 
     mysteryEvents.update(dt, sound);
+    hud.update(dt);
 
     const prevHarpoonState = harpoon.state;
     const prevActiveSensors = environment.getSensors().filter((s) => s.active).length;
@@ -145,9 +153,11 @@
     }
     if (environment.getSensors().filter((s) => s.active).length > prevActiveSensors) {
       sound.playSensorActivate();
+      hud.notify('Bolometer Sensor Online', '#7ef7e8');
     }
     if (environment.getHeatSources().filter((h) => h.discovered).length > prevFoundHeat) {
       sound.playHorrorStinger();
+      hud.notify('Hidden Heat Source Detected!', '#ff8e66', 2.8);
     }
     camera.update(dt, player);
     level.update(dt, player, environment);
@@ -183,32 +193,23 @@
     // Guided objective HUD (screen space)
     level.renderHUD(ctx, GAME_CONFIG.CANVAS.WIDTH);
 
-    // Optional debug HUD (screen space)
-    if (GAME_CONFIG.DEBUG) {
-      const sensors = environment.getSensors();
-      const activeCount = sensors.filter((s) => s.active).length;
-      const heatSources = environment.getHeatSources();
-      const foundCount = heatSources.filter((h) => h.discovered).length;
-      const winches = environment.getWinches();
-      const lockedWinches = winches.filter((w) => w.connected).length;
-
-      ctx.fillStyle = 'rgba(255, 244, 224, 0.85)';
-      ctx.font = '12px monospace';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText(
-        `LVL ${currentLevelIndex} | FPS: ${gameState.fps} | Sensors: ${activeCount}/${sensors.length} | Heat: ${foundCount}/${heatSources.length} | Winches: ${lockedWinches}/${winches.length} | Tokens: ${wind.getCollectedCount()}/${wind.tokens.length}`,
-        12,
-        12
-      );
-      ctx.fillText('Move: A/D | Jump: Space | Harpoon: Click | Winch: E | Switch Level: L', 12, 28);
-
-      if (foundCount === heatSources.length) {
-        ctx.fillStyle = 'rgba(138, 247, 234, 0.95)';
-        ctx.font = '600 13px monospace';
-        ctx.fillText('ALL HIDDEN HEAT SOURCES DETECTED!', 12, 46);
-      }
-    }
+    // Polished glassmorphic telemetry HUD & toast feedback
+    const sensors = environment.getSensors();
+    const heatSources = environment.getHeatSources();
+    const winches = environment.getWinches();
+    hud.render(ctx, {
+      levelIndex: currentLevelIndex,
+      activeSensors: sensors.filter((s) => s.active).length,
+      totalSensors: sensors.length,
+      foundHeat: heatSources.filter((h) => h.discovered).length,
+      totalHeat: heatSources.length,
+      lockedWinches: winches.filter((w) => w.connected).length,
+      totalWinches: winches.length,
+      collectedTokens: wind.getCollectedCount(),
+      totalTokens: wind.tokens.length,
+      muted: sound.muted,
+      fxEnabled: atmosphere.enabled,
+    });
   }
 
   function gameLoop(timestamp) {
