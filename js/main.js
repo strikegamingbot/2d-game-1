@@ -41,6 +41,7 @@
 
   const input = new InputHandler(canvas);
   const harpoon = new WinchHarpoon(GAME_CONFIG.HARPOON);
+  const level = new GuidedLevel();
 
   const gameState = {
     lastTimestamp: 0,
@@ -78,6 +79,7 @@
       environment.getWinches()
     );
     camera.update(dt, player);
+    level.update(dt, player, environment);
     input.endFrame();
   }
 
@@ -86,6 +88,7 @@
 
     camera.apply(ctx);
     environment.renderWorld(ctx);
+    level.renderWorldHints(ctx);
     harpoon.render(ctx, player);
     player.render(ctx);
 
@@ -100,6 +103,9 @@
       ctx.strokeRect(player.x, player.y, player.w, player.h);
     }
     camera.reset(ctx);
+
+    // Guided objective HUD (screen space)
+    level.renderHUD(ctx, GAME_CONFIG.CANVAS.WIDTH);
 
     // Optional debug HUD (screen space)
     if (GAME_CONFIG.DEBUG) {
