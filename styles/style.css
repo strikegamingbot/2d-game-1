@@ -206,3 +206,21 @@ body {
   accent-color: #7ef7e8;
   cursor: pointer;
 }
+
+@media (max-width: 640px) {
+  .game-wrapper {
+    padding: 8px;
+  }
+
+  .ui-card {
+    padding: 20px 18px;
+  }
+
+  .ui-title {
+    font-size: 26px;
+  }
+
+  .level-grid {
+    grid-template-columns: 1fr;
+  }
+}
