@@ -44,5 +44,12 @@ const GAME_CONFIG = Object.freeze({
     SPAWN_X: 360,
     SPAWN_Y: 360,
   },
+  HARPOON: {
+    MAX_RANGE: 320,
+    FIRE_SPEED: 920,
+    RETRACT_SPEED: 1050,
+    WINCH_PULL_SPEED: 440,
+    SENSOR_HIT_RADIUS: 22,
+  },
   DEBUG: true,
 });

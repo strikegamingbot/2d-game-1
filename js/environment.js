@@ -33,10 +33,22 @@ class SkyWhaleDockEnvironment {
       { id: 'crate-far-1', x: 1020, y: deckY - 26, w: 26, h: 26 },
       { id: 'crate-far-2', x: 1048, y: deckY - 22, w: 22, h: 22 },
     ];
+
+    // Interactive bolometer sensor nodes placed around the cloud dock
+    this.sensors = [
+      { id: 'tower-beacon', x: 112, y: deckY - 140, active: false, pulse: 0, label: 'THERM-A1' },
+      { id: 'dock-mid', x: 580, y: deckY - 110, active: false, pulse: 0, label: 'BARO-B2' },
+      { id: 'dock-east', x: 1060, y: deckY - 132, active: false, pulse: 0, label: 'BOLT-C3' },
+      { id: 'dock-far', x: 1470, y: deckY - 118, active: false, pulse: 0, label: 'FLUX-D4' },
+    ];
   }
 
   getColliders() {
     return this.colliders;
+  }
+
+  getSensors() {
+    return this.sensors;
   }
 
   _createStars(count) {
@@ -164,7 +176,63 @@ class SkyWhaleDockEnvironment {
     this._drawMooringTower(ctx);
     this._drawLanternPosts(ctx);
     this._drawDockProps(ctx);
+    this._drawSensors(ctx);
     this._drawMotes(ctx);
+  }
+
+  _drawSensors(ctx) {
+    for (const s of this.sensors) {
+      const glowPulse = 0.65 + 0.35 * Math.sin(this.time * (s.active ? 5 : 2));
+      const color = s.active ? '98, 240, 224' : '255, 198, 110';
+
+      // Sensor pedestal/bracket for floating nodes (skip tower beacon which has its own housing)
+      if (s.id !== 'tower-beacon') {
+        const deckY = this.height - 102;
+        ctx.strokeStyle = 'rgba(72, 58, 64, 0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(s.x, deckY);
+        ctx.lineTo(s.x, s.y);
+        ctx.stroke();
+      }
+
+      // Expanding activation pulse ring
+      if (s.pulse > 0) {
+        const ringR = 16 + (1 - s.pulse) * 44;
+        ctx.strokeStyle = `rgba(98, 240, 224, ${s.pulse * 0.85})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Halo
+      const halo = ctx.createRadialGradient(s.x, s.y, 2, s.x, s.y, s.active ? 32 : 22);
+      halo.addColorStop(0, `rgba(${color}, ${0.8 * glowPulse})`);
+      halo.addColorStop(1, `rgba(${color}, 0)`);
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.active ? 32 : 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Brass ring & crystal core
+      ctx.fillStyle = s.active ? '#8af7ea' : '#ffe2a6';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#3b2c26';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Small label when active
+      if (s.active) {
+        ctx.fillStyle = 'rgba(170, 252, 242, 0.92)';
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`${s.label} ONLINE`, s.x, s.y - 14);
+      }
+    }
   }
 
   render(ctx) {

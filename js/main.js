@@ -39,7 +39,8 @@
   );
   camera.snapTo(player);
 
-  const input = new InputHandler();
+  const input = new InputHandler(canvas);
+  const harpoon = new WinchHarpoon(GAME_CONFIG.HARPOON);
 
   const gameState = {
     lastTimestamp: 0,
@@ -54,6 +55,14 @@
     }
     environment.update(dt);
     player.update(dt, input, environment.getColliders());
+    harpoon.update(
+      dt,
+      input,
+      player,
+      camera,
+      environment.getColliders(),
+      environment.getSensors()
+    );
     camera.update(dt, player);
     input.endFrame();
   }
@@ -63,6 +72,7 @@
 
     camera.apply(ctx);
     environment.renderWorld(ctx);
+    harpoon.render(ctx, player);
     player.render(ctx);
 
     // Optional debug collider outlines (world space)
@@ -79,16 +89,19 @@
 
     // Optional debug HUD (screen space)
     if (GAME_CONFIG.DEBUG) {
+      const sensors = environment.getSensors();
+      const activeCount = sensors.filter((s) => s.active).length;
+
       ctx.fillStyle = 'rgba(255, 244, 224, 0.85)';
       ctx.font = '12px monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillText(
-        `FPS: ${gameState.fps} | State: ${player.state} | Grounded: ${player.isGrounded} | Cam: (${Math.round(camera.x)}, ${Math.round(camera.y)})`,
+        `FPS: ${gameState.fps} | State: ${player.state} | Harpoon: ${harpoon.state} | Sensors: ${activeCount}/${sensors.length}`,
         12,
         12
       );
-      ctx.fillText('Move: A/D or ←/→ | Jump: W/↑/Space', 12, 28);
+      ctx.fillText('Move: A/D or ←/→ | Jump: W/↑/Space | Harpoon/Winch: Left-Click (Hold)', 12, 28);
     }
   }
 
