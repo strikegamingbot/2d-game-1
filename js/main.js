@@ -45,6 +45,7 @@
   const wind = new WindSystem(GAME_CONFIG.WORLD.WIDTH, GAME_CONFIG.WORLD.HEIGHT);
   const atmosphere = new AtmosphereFX(GAME_CONFIG.CANVAS.WIDTH, GAME_CONFIG.CANVAS.HEIGHT);
   const sound = new SoundEngine();
+  const mysteryEvents = new MysteryEvents(GAME_CONFIG.CANVAS.WIDTH, GAME_CONFIG.CANVAS.HEIGHT);
 
   const gameState = {
     lastTimestamp: 0,
@@ -100,6 +101,11 @@
     if (input.wasPressed(['KeyM'])) {
       sound.toggleMute();
     }
+    if (input.wasPressed(['KeyG'])) {
+      mysteryEvents.triggerRandom(sound);
+    }
+
+    mysteryEvents.update(dt, sound);
 
     const prevHarpoonState = harpoon.state;
     const prevActiveSensors = environment.getSensors().filter((s) => s.active).length;
@@ -172,6 +178,7 @@
 
     // Atmospheric fog, mysterious light shafts & darkness vignette (screen space)
     atmosphere.render(ctx, camera, player);
+    mysteryEvents.render(ctx);
 
     // Guided objective HUD (screen space)
     level.renderHUD(ctx, GAME_CONFIG.CANVAS.WIDTH);
