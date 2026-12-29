@@ -23,24 +23,52 @@ class Player {
     this.isGrounded = false;
     this.state = 'idle';
     this.animTime = 0;
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
+    this.scaleX = 1;
+    this.scaleY = 1;
   }
 
-  update(dt, keys, colliders) {
-    const moveLeft = keys.has('ArrowLeft') || keys.has('KeyA');
-    const moveRight = keys.has('ArrowRight') || keys.has('KeyD');
-    const jumpPressed =
-      keys.has('ArrowUp') || keys.has('KeyW') || keys.has('Space');
+  update(dt, input, colliders) {
+    const leftCodes = ['ArrowLeft', 'KeyA'];
+    const rightCodes = ['ArrowRight', 'KeyD'];
+    const jumpCodes = ['ArrowUp', 'KeyW', 'Space'];
 
-    // Horizontal acceleration & friction
+    const moveLeft = input.isDown(leftCodes);
+    const moveRight = input.isDown(rightCodes);
+    const jumpPressed = input.wasPressed(jumpCodes);
+    const jumpReleased = input.wasReleased(jumpCodes);
+
+    // Coyote time & jump buffer timers
+    if (this.isGrounded) {
+      this.coyoteTimer = this.config.COYOTE_TIME;
+    } else {
+      this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+    }
+
+    if (jumpPressed) {
+      this.jumpBufferTimer = this.config.JUMP_BUFFER_TIME;
+    } else {
+      this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
+    }
+
+    // Horizontal acceleration & friction (snappier on ground, smoother in air)
+    const accel = this.isGrounded
+      ? this.config.ACCELERATION
+      : this.config.AIR_ACCELERATION;
+    const friction = this.isGrounded
+      ? this.config.FRICTION
+      : this.config.AIR_FRICTION;
+
     const targetDir = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
     if (targetDir !== 0) {
-      this.vx += targetDir * this.config.ACCELERATION * dt;
+      this.vx += targetDir * accel * dt;
       if (Math.abs(this.vx) > this.config.MOVE_SPEED) {
         this.vx = Math.sign(this.vx) * this.config.MOVE_SPEED;
       }
       this.facing = targetDir;
     } else {
-      const decel = this.config.FRICTION * dt;
+      const decel = friction * dt;
       if (Math.abs(this.vx) <= decel) {
         this.vx = 0;
       } else {
@@ -48,14 +76,28 @@ class Player {
       }
     }
 
-    // Jump
-    if (jumpPressed && this.isGrounded) {
+    // Buffered jump with coyote time
+    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
       this.vy = -this.config.JUMP_FORCE;
       this.isGrounded = false;
+      this.coyoteTimer = 0;
+      this.jumpBufferTimer = 0;
+      this.scaleX = 0.84;
+      this.scaleY = 1.18;
     }
 
-    // Gravity
-    this.vy += this.config.GRAVITY * dt;
+    // Variable jump height when jump key is released early
+    if (jumpReleased && this.vy < 0) {
+      this.vy *= this.config.JUMP_CUT_MULTIPLIER;
+    }
+
+    // Gravity (heavier when falling for crisp platforming feel)
+    const gravMultiplier =
+      this.vy > 0 ? this.config.FALL_GRAVITY_MULTIPLIER : 1;
+    this.vy = Math.min(
+      this.vy + this.config.GRAVITY * gravMultiplier * dt,
+      this.config.MAX_FALL_SPEED
+    );
 
     // Horizontal move & collision resolution
     this.x += this.vx * dt;
@@ -70,7 +112,7 @@ class Player {
       }
     }
 
-    // Clamp to horizontal canvas bounds
+    // Clamp to horizontal world bounds
     if (this.x < 0) {
       this.x = 0;
       this.vx = 0;
@@ -80,6 +122,7 @@ class Player {
     }
 
     // Vertical move & collision resolution
+    const wasGrounded = this.isGrounded;
     this.y += this.vy * dt;
     this.isGrounded = false;
     for (const box of colliders) {
@@ -94,6 +137,17 @@ class Player {
         }
       }
     }
+
+    // Landing squash feedback
+    if (!wasGrounded && this.isGrounded) {
+      this.scaleX = 1.18;
+      this.scaleY = 0.84;
+    }
+
+    // Relax squash & stretch smoothly back to 1,1
+    const relax = Math.min(1, 14 * dt);
+    this.scaleX += (1 - this.scaleX) * relax;
+    this.scaleY += (1 - this.scaleY) * relax;
 
     // Respawn on the dock if player falls off the cloud edge
     if (this.y > this.worldHeight + 80) {
@@ -136,7 +190,7 @@ class Player {
 
     ctx.save();
     ctx.translate(cx, footY);
-    ctx.scale(this.facing, 1);
+    ctx.scale(this.facing * this.scaleX, this.scaleY);
 
     // Subtle ground contact shadow
     if (this.isGrounded) {

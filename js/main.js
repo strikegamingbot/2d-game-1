@@ -39,30 +39,13 @@
   );
   camera.snapTo(player);
 
+  const input = new InputHandler();
+
   const gameState = {
     lastTimestamp: 0,
     elapsedTime: 0,
     fps: 0,
-    keys: new Set(),
   };
-
-  // Basic keyboard listeners
-  window.addEventListener('keydown', (e) => {
-    if (
-      e.code === 'ArrowUp' ||
-      e.code === 'ArrowDown' ||
-      e.code === 'ArrowLeft' ||
-      e.code === 'ArrowRight' ||
-      e.code === 'Space'
-    ) {
-      e.preventDefault();
-    }
-    gameState.keys.add(e.code);
-  });
-
-  window.addEventListener('keyup', (e) => {
-    gameState.keys.delete(e.code);
-  });
 
   function update(dt) {
     gameState.elapsedTime += dt;
@@ -70,8 +53,9 @@
       gameState.fps = Math.round(1 / dt);
     }
     environment.update(dt);
-    player.update(dt, gameState.keys, environment.getColliders());
+    player.update(dt, input, environment.getColliders());
     camera.update(dt, player);
+    input.endFrame();
   }
 
   function render() {
